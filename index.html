@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fab Drift Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+  <style>
+    body {
+      background: white;
+      color: black;
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 10px;
+    }
+    button, select {
+      background: white;
+      color: black;
+      border: 1px solid black;
+      padding: 6px 10px;
+      margin: 3px 3px 3px 0;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #eeeeee;
+    }
+    .row {
+      margin: 8px 0;
+    }
+    .box {
+      border-top: 1px solid black;
+      margin-top: 14px;
+      padding-top: 10px;
+    }
+    p {
+      margin: 4px 0;
+    }
+    .note {
+      font-size: 13px;
+    }
+    .infoRow {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .infoCol {
+      flex: 1 1 300px;
+    }
+    .mapCol {
+      flex: 0 0 260px;
+      max-width: 260px;
+    }
+    .brushButtons {
+      margin: 4px 0;
+    }
+    .brushButtons button {
+      padding: 4px 6px;
+      margin: 2px 2px 2px 0;
+      font-size: 12px;
+    }
+    .brushButton.active {
+      background: #000000;
+      color: #ffffff;
+    }
+    .sensorGrid {
+      display: grid;
+      grid-template-columns: repeat(16, var(--cell-size, 10px));
+      gap: 1px;
+      width: max-content;
+      margin: 6px 0;
+    }
+    .sensorCell {
+      width: var(--cell-size, 10px);
+      height: var(--cell-size, 10px);
+      border: 1px solid black;
+      box-sizing: border-box;
+      background: #ececec;
+      cursor: pointer;
+    }
+    .sensorCell.missing {
+      background: #ffffff;
+      border: 1px dashed #888888;
+    }
+    .sensorCell:hover {
+      outline: 1px solid black;
+      outline-offset: 1px;
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .legendItem {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .legendCell {
+      width: 10px;
+      height: 10px;
+      border: 1px solid black;
+      box-sizing: border-box;
+      display: inline-block;
+    }
+    .legendCell.missing {
+      background: #ffffff;
+      border: 1px dashed #888888;
+    }
+    #legendGradient {
+      width: 90px;
+      height: 12px;
+      border: 1px solid black;
+      box-sizing: border-box;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    #patchChart {
+      display: block;
+      width: 220px;
+      height: 70px;
+      border: 1px solid black;
+      box-sizing: border-box;
+      background: #ffffff;
+      margin-top: 4px;
+    }
+    .mapButtons {
+      margin-top: 6px;
+    }
+    .mapButtons button {
+      padding: 3px 4px;
+      margin: 2px 2px 2px 0;
+      font-size: 11px;
+    }
+    .meterWrap {
+      margin-top: 6px;
+      max-width: 240px;
+    }
+    .meterTrack {
+      position: relative;
+      height: 12px;
+      border: 1px solid black;
+      background: #ffffff;
+      box-sizing: border-box;
+    }
+    .meterFill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      background: #888888;
+    }
+    .meterMarker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 2px;
+      background: #000000;
+    }
+    .meterLabels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .ownRow {
+      margin: 6px 0;
+    }
+    .ownInput {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid black;
+      background: white;
+      color: black;
+      font-family: monospace;
+      font-size: 12px;
+      padding: 4px;
+      resize: vertical;
+    }
+    .runLabel {
+      width: 120px;
+      box-sizing: border-box;
+      border: 1px solid black;
+      background: white;
+      color: black;
+      font-size: 11px;
+      padding: 3px 4px;
+      margin: 2px 2px 2px 0;
+    }
+    #driftChart {
+      display: block;
+      width: 100%;
+      max-width: 860px;
+      height: 160px;
+      border: 1px solid black;
+      box-sizing: border-box;
+      background: white;
+      margin-top: 4px;
+    }
+    .tableButtons {
+      margin: 6px 0;
+    }
+    .tableButtons button {
+      padding: 3px 6px;
+      font-size: 12px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid black;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    th {
+      background: #eeeeee;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: #f4f4f4;
+    }
+    tbody tr.selected {
+      background: #dddddd;
+    }
+  </style>
+</head>
+<body>
+  <h2>Fab Drift Test</h2>
+  <p id="statusText">Loading model...</p>
+  <p class="note">Samples come from the notebook edge test. The model uses the static INT8 ONNX file. Browser scores may differ slightly from the Python notebook.</p>
+
+  <div class="row">
+    <label for="sampleSelect"><strong>Sample:</strong></label>
+    <select id="sampleSelect"></select>
+    <button id="runOne">Run sample</button>
+    <button id="runAll">Run all samples</button>
+  </div>
+
+  <div class="box">
+    <p><strong>Load own data</strong></p>
+    <div class="ownRow">
+      <label for="ownDataset"><strong>Machine type:</strong></label>
+      <select id="ownDataset">
+        <option value="ai4i">AI4I 14ch</option>
+        <option value="secom">SECOM 474ch</option>
+      </select>
+      <label for="ownFile"><strong>CSV file:</strong></label>
+      <input id="ownFile" type="file" accept=".csv,text/csv" />
+    </div>
+    <div class="ownRow">
+      <textarea id="ownValues" class="ownInput" rows="2" placeholder="Paste comma separated numbers. Use blank or NaN for missing sensors."></textarea>
+    </div>
+    <div class="ownRow">
+      <button id="loadOwnData">Load and run</button>
+      <span class="note" id="ownStatus"></span>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="infoRow" role="region" aria-label="Sample details">
+      <div class="infoCol">
+        <p><strong>True label:</strong> <span id="trueLabel">-</span></p>
+        <p><strong>Prediction:</strong> <span id="predLabel">-</span></p>
+        <p><strong>Confidence:</strong> <span id="confidence">-</span></p>
+        <p><strong>Reconstruction error:</strong> <span id="recon">-</span></p>
+        <p><strong>Anomaly score:</strong> <span id="score">-</span></p>
+        <p><strong>Threshold:</strong> <span id="threshold">-</span></p>
+        <p><strong>Alert:</strong> <span id="alert">-</span></p>
+        <div class="meterWrap">
+          <div class="meterTrack">
+            <div class="meterFill" id="scoreFill"></div>
+            <div class="meterMarker" id="scoreMarker"></div>
+          </div>
+          <div class="meterLabels"><span>0.0</span><span>1.5</span></div>
+        </div>
+      </div>
+      <div class="mapCol">
+        <p><strong>Sample sensor map</strong></p>
+        <p class="note" id="sensorSummary">Select a sample to see its sensor map.</p>
+        <div class="brushButtons" id="brushButtons">
+          <button class="brushButton active" data-brush="normal">Draw normal</button>
+          <button class="brushButton" data-brush="spike">Draw spike</button>
+          <button class="brushButton" data-brush="missing">Draw missing</button>
+        </div>
+        <div id="sensorGrid" class="sensorGrid"></div>
+        <div class="legend">
+          <span class="legendItem"><canvas id="legendGradient" width="90" height="12"></canvas><span>0 to 4+</span></span>
+          <span class="legendItem"><span class="legendCell missing"></span>Missing</span>
+        </div>
+        <p class="note">Patch signal</p>
+        <canvas id="patchChart" width="220" height="70"></canvas>
+        <div class="mapButtons">
+          <button id="randomizeMap">Randomize</button>
+          <button id="resetSample">Reset sample</button>
+        </div>
+        <div class="mapButtons">
+          <button id="saveToTable">Save to table</button>
+          <input id="runLabel" class="runLabel" type="text" placeholder="Run label, optional" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <p><strong>Saved runs drift chart</strong></p>
+    <p class="note" id="driftSummary">Total runs: 0, Pass: 0, Fail: 0, Alerts: 0</p>
+    <canvas id="driftChart" width="860" height="160"></canvas>
+    <p class="note">Point color uses each run threshold. The dashed line uses the active threshold.</p>
+    <div class="tableButtons">
+      <button id="clearTable">Clear table</button>
+      <button id="exportCsv">Export CSV</button>
+    </div>
+    <p><strong>Edge test results</strong></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Sample</th>
+          <th>True</th>
+          <th>Pred</th>
+          <th>Confidence</th>
+          <th>Score</th>
+          <th>Threshold</th>
+          <th>Alert</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+
+  <script src="./samples.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
