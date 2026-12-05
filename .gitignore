@@ -8,3 +8,25 @@ runs/
 *.log
 .DS_Store
 Thumbs.db
+
+# local data and secrets
+.env
+.env.*
+kaggle.json
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.npy
+*.npz
+*.zip
+*.tar
+*.gz
+*.7z
+*.db
+*.sqlite
