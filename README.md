@@ -4,6 +4,8 @@
 
 Short demo: paint the sensor map and watch the prediction, score, and patch signal update.
 
+Live Demo: https://muhamadzahier.github.io/fab-drift-yield-predictor/
+
 A small sensor model for semiconductor fab chambers. It predicts pass or fail from tool sensor data and flags unusual behavior before wafer testing.
 
 The model is called FabDriftMoE. It has 212,226 parameters and runs on CPU with a 0.409 MB static INT8 ONNX file.
